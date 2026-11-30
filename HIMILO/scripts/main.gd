@@ -56,6 +56,7 @@ func _update_day_night() -> void:
 		lerp(0.3, 1.0, daylight),
 		lerp(0.3, 0.95, daylight),
 		lerp(0.5, 0.85, daylight)
+	)
 
 	# Environment ambient
 	var env := world_environment.environment
@@ -98,7 +99,7 @@ func _build_ui() -> void:
 	time_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	time_label.position = Vector2(20, 50)
 	time_label.add_theme_font_size_override("font_size", 14)
-	time_label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.9))
+	time_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.9))
 	ui_layer.add_child(time_label)
 
 	# Bottom-center: Speed / status
@@ -130,13 +131,20 @@ func _update_ui() -> void:
 
 	var status_label := ui_layer.get_node_or_null("StatusLabel") as Label
 	if status_label:
-		if vehiccle and vehicle.is_occupied:
-			var speed_kmh := vehiccle.linear_velocity.length() * 3.6
-				status_label.text = "Speed: %d km/h" % int(speed_kmh)
+		if vehicle and vehicle.is_occupied:
+			var speed_kmh := vehicle.linear_velocity.length() * 3.6
+			status_label.text = "Speed: %d km/h" % int(speed_kmh)
 		else:
 			status_label.text = "ON FOOT"
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Toggle mouse capture on desktop
+	if event is InputEventMouseButton and event.pressed:
+		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		else:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+	# Toggle day/night with T
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
-		_day_night_cyccle = not _day_night_cyccle
+		_day_night_cycle = not _day_night_cycle
