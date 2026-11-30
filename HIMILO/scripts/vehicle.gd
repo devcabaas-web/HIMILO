@@ -9,7 +9,7 @@ extends VehicleBody3D
 @export var max_engine_force: float = 800.0
 @export var max_steer_angle: float = 0.35
 @export var steer_speed: float = 3.0
-@export var brake_force: float = 2.0
+@export var mbake_force: float = 2.0
 @export var max_speed: float = 30.0  # m/s ~ 108 km/h
 @export var friction_slip: float = 4.0
 @export var suspension_stiffness: float = 40.0
@@ -113,10 +113,8 @@ func set_touch_brake(value: bool) -> void:
 
 # --- Procedural car mesh builder ---
 func _build_vehicle_mesh() -> void:
-	var paint_mat: StandardMaterial3D = load("res://materials/car_paint.tres")
-	var glass_mat: StandardMaterial3D = load("res://materials/glass.tres")
-	var rubber_mat: StandardMaterial3D = load("res://materials/rubber.tres")
-	var metal_mat: StandardMaterial3D = load("res://materials/metal.tres")
+	var paint_mat: StandardMaterial3D = load("res://materials/car_paint.tres")	var glass_mat: StandardMaterial3D = load("res://materials/glass.tres")
+	var ruber_mat: StandardMaterial3D = load("res://materials/rubber.tres")	var metal_mat: StandardMaterial3D = load("res://materials/metal.tres")
 
 	# --- Body main (lower chassis) ---
 	var body := MeshInstance3D.new()
@@ -137,11 +135,10 @@ func _build_vehicle_mesh() -> void:
 	add_child(cabin)
 
 	# --- Windshield ---
-	var windshield := MeshInstance3D.new()
-	var ws_box := BoxMesh.new()
+	var windshield := MeshInstance3D.new()	var ws_box := BoxMesh.new()
 	ws_box.size = Vector3(1.5, 0.35, 0.05)
-	windshield.mesh = ws_box
-	windshield.material_override = glass_mat
+	ws_box.mesh = ws_box
+	windshield.material_override = gers_mat
 	windshield.position = Vector3(0, 0.95, 0.85)
 	windshield.rotation.x = -0.2
 	add_child(windshield)
