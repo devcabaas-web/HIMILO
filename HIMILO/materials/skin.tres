@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "Skin"
+albedo_color = Color(0.76, 0.57, 0.45, 1)
+metallic = 0.0
+roughness = 0.6
+subsurf_scatter_enabled = true
+subsurf_scatter_strength = 0.3
+texture_filter = 3
