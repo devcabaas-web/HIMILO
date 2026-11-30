@@ -15,9 +15,9 @@ jobs:
       contents: read
 
     env:
-      ANDROID_HOME: ${{ runner.temp }}/android-sdk
-      ANDROID_NDK_HOME: ${{ runner.temp }}/android-sdk/ndk/27.2.12479018
-
+      env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.2.12479018
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
