@@ -1,6 +1,6 @@
 name: Build HIMILO Android APK
 
-'on':
+on:
   push:
     branches:
       - main
@@ -11,19 +11,19 @@ name: Build HIMILO Android APK
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-android:
     name: Build HIMILO APK
     runs-on: ubuntu-latest
 
-    permissions:
-      contents: read
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -36,62 +36,96 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --install \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;27.2.12479018"
+          sdkmanager --sdk_root="$ANDROID_HOME" --licenses <<EOF
+          y
+          EOF
 
-      - name: Configure Android environment
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+          sdkmanager --sdk_root="$ANDROID_HOME" --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
 
       - name: Verify HIMILO project
         run: |
-          ls -la HIMILO
           test -f HIMILO/project.godot
           test -f HIMILO/export_presets.cfg
-          test -f HIMILO/scenes/main.tscn
 
-      - name: Download Godot 4.3
+          echo "Project structure verified."
+
+          grep -F 'name="Android"' HIMILO/export_presets.cfg
+
+      - name: Download Godot 4.3 Stable
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          wget -q \
+            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip \
+            -O godot.zip
+
+          unzip -q godot.zip
           chmod +x Godot_v4.3-stable_linux.x86_64
+          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
 
-      - name: Download Godot Android Export Templates
+          godot --version
+
+      - name: Install Godot Android Export Templates
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
-          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+          wget -q \
+            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz \
+            -O templates.tpz
 
-      - name: Import Godot Project
+          mkdir -p "$RUNNER_TEMP/godot-templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+
+          unzip -q templates.tpz -d "$RUNNER_TEMP/godot-templates"
+
+          test -d "$RUNNER_TEMP/godot-templates/templates"
+
+          cp -a "$RUNNER_TEMP/godot-templates/templates/." \
+            "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+          ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Verify Android Build Environment
         run: |
-          ./Godot_v4.3-stable_linux.x86_64 \
-            --headless \
-            --editor \
-            --path HIMILO \
-            --quit
+          echo "=== JAVA ==="
+          java -version
 
-      - name: Build HIMILO Android APK
+          echo "=== ANDROID SDK ==="
+          echo "$ANDROID_HOME"
+          test -f "$ANDROID_HOME/platform-tools/adb"
+
+          echo "=== ANDROID NDK ==="
+          echo "$ANDROID_NDK_HOME"
+          test -d "$ANDROID_NDK_HOME"
+
+          echo "=== GODOT ==="
+          godot --version
+
+      - name: Import HIMILO Project
+        run: |
+          godot --headless --editor --path HIMILO --quit
+
+      - name: Export HIMILO Android APK
         run: |
           mkdir -p build
-          ./Godot_v4.3-stable_linux.x86_64 \
-            --headless \
-            --path HIMILO \
-            --export-debug "Android" "$GITHUB_WORKSPACE/build/HIMILO.apk"
 
-      - name: Verify APK
-        run: |
-          test -f build/HIMILO.apk
+          godot --headless \
+            --path HIMILO \
+            --export-debug "Android" ../build/HIMILO.apk
+
+          test -s build/HIMILO.apk
+
+          echo "APK successfully generated."
           ls -lh build/HIMILO.apk
 
       - name: Upload HIMILO APK
         uses: actions/upload-artifact@v4
         with:
-          name: HIMILO-Android-APK
+          name: HIMILO-APK
           path: build/HIMILO.apk
           if-no-files-found: error
+          retention-days: 30
