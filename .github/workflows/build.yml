@@ -5,12 +5,10 @@ name: Build HIMILO Android APK
     branches:
       - main
       - master
-
   pull_request:
     branches:
       - main
       - master
-
   workflow_dispatch:
 
 jobs:
@@ -43,11 +41,19 @@ jobs:
             "build-tools;35.0.0" \
             "ndk;27.2.12479018"
 
+      - name: Configure Android environment
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+
       - name: Verify HIMILO project
         run: |
-          ls -la
-          test -f project.godot
-          test -f export_presets.cfg
+          ls -la HIMILO
+          test -f HIMILO/project.godot
+          test -f HIMILO/export_presets.cfg
+          test -f HIMILO/scenes/main.tscn
 
       - name: Download Godot 4.3
         run: |
@@ -67,7 +73,7 @@ jobs:
           ./Godot_v4.3-stable_linux.x86_64 \
             --headless \
             --editor \
-            --path . \
+            --path HIMILO \
             --quit
 
       - name: Build HIMILO Android APK
@@ -75,8 +81,8 @@ jobs:
           mkdir -p build
           ./Godot_v4.3-stable_linux.x86_64 \
             --headless \
-            --path . \
-            --export-debug "Android" build/HIMILO.apk
+            --path HIMILO \
+            --export-debug "Android" "$GITHUB_WORKSPACE/build/HIMILO.apk"
 
       - name: Verify APK
         run: |
