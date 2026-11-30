@@ -1,10 +1,14 @@
 name: Build HIMILO Android APK
 
-on:
+'on':
 push:
-branches: [main, master]
+branches:
+- main
+- master
 pull_request:
-branches: [main, master]
+branches:
+- main
+- master
 workflow_dispatch:
 
 jobs:
@@ -14,15 +18,11 @@ runs-on: ubuntu-latest
 permissions:
   contents: read
 
-env:
-  ANDROID_HOME: /usr/local/lib/android/sdk
-  ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.2.12479018
-
 steps:
   - name: Checkout repository
     uses: actions/checkout@v4
 
-  - name: Set up JDK 17
+  - name: Set up JDK
     uses: actions/setup-java@v4
     with:
       distribution: temurin
@@ -30,14 +30,11 @@ steps:
 
   - name: Install Android SDK
     run: |
-      yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-      "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-        "platform-tools" \
-        "platforms;android-35" \
-        "build-tools;35.0.0" \
-        "ndk;27.2.12479018"
+      sudo apt-get update
+      sudo apt-get install -y android-sdk
+      echo "ANDROID_HOME=/usr/lib/android-sdk" >> "$GITHUB_ENV"
 
-  - name: Verify project files
+  - name: Verify HIMILO project
     run: |
       ls -la
       test -f project.godot
@@ -56,11 +53,11 @@ steps:
       unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
       cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
 
-  - name: Import Godot project
+  - name: Import project
     run: |
       ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
 
-  - name: Build Android APK
+  - name: Build HIMILO APK
     run: |
       mkdir -p build
       ./Godot_v4.3-stable_linux.x86_64 \
@@ -78,4 +75,3 @@ steps:
     with:
       name: HIMILO-Android-APK
       path: build/HIMILO.apk
-      if-no-files-found: error
