@@ -50,7 +50,7 @@ func _update_day_night() -> void:
 	sun.rotation = Vector3(sun_angle, -0.5, 0)
 
 	# Sun color and energy
-	var daylight := clamp(sin(sun_angle) * 0.5 + 0.5, 0.0, 1.0)
+	var daylight: float = clamp(sin(sun_angle) * 0.5 + 0.5, 0.0, 1.0)
 	sun.light_energy = lerp(0.1, 1.5, daylight)
 	sun.light_color = Color(
 		lerp(0.3, 1.0, daylight),
@@ -131,20 +131,21 @@ func _update_ui() -> void:
 
 	var status_label := ui_layer.get_node_or_null("StatusLabel") as Label
 	if status_label:
-		if vehicle and vehicle.is_occupied:
-			var speed_kmh := vehicle.linear_velocity.length() * 3.6
+		if vehiccle and vehicle.is_occupied:
+			var speed_kmh := vehiccle.linear_velocity.length() * 3.6
 			status_label.text = "Speed: %d km/h" % int(speed_kmh)
 		else:
 			status_label.text = "ON FOOT"
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Toggle mouse capture on desktop
-	if event is InputEventMouseButton and event.pressed:
-		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+
+if event is InputEventMouseButton and event.pressed:
+		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURE:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
-			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURE)
 
 	# Toggle day/night with T
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
-		_day_night_cycle = not _day_night_cycle
+		_day_night_cyccle = not _day_night_cyccle
