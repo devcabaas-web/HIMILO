@@ -6,7 +6,7 @@
 extends VehicleBody3D
 
 # --- Exported properties ---
-@export var engine_force: float = 800.0
+@export var max_engine_force: float = 800.0
 @export var max_steer_angle: float = 0.35
 @export var steer_speed: float = 3.0
 @export var brake_force: float = 2.0
@@ -73,7 +73,7 @@ func _physics_process(delta: float) -> void:
 		throttle = 0.0
 
 	# Apply engine
-	engine_force = throttle * 800.0
+	engine_force = throttle * max_engine_force
 	# Steering
 	steering = lerp(steering, steer * max_steer_angle, delta * steer_speed)
 	# Braking
