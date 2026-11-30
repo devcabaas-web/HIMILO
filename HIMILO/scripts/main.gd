@@ -89,7 +89,7 @@ func _build_ui() -> void:
 	title.add_theme_color_override("font_color", Color(0.9, 0.2, 0.3))
 	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	title.add_theme_constant_override("shadow_offset_x", 2)
-	title.add_theme_constant_override("chadow_offset_y", 2)
+	title.add_theme_constant_override("shadow_offset_y", 2)
 	ui_layer.add_child(title)
 
 	# Top-left: Time display
@@ -98,7 +98,7 @@ func _build_ui() -> void:
 	time_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	time_label.position = Vector2(20, 50)
 	time_label.add_theme_font_size_override("font_size", 14)
-	time_label.add_theme_color_override("font_color", Color(p.9, 0.9, 0.9))
+	time_label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.9))
 	ui_layer.add_child(time_label)
 
 	# Bottom-center: Speed / status
@@ -138,12 +138,5 @@ func _update_ui() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Toggle mouse capture on desktop
-	if event is InputEventMouseButton and event.pressed:
-		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-		else:
-			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-
-	# Toggle day/night with T
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
 		_day_night_cyccle = not _day_night_cyccle
