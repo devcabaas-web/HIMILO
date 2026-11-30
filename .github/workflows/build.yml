@@ -1,77 +1,83 @@
 name: Build HIMILO Android APK
 
 'on':
-push:
-branches:
-- main
-- master
-pull_request:
-branches:
-- main
-- master
-workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
 
 jobs:
-build-android:
-runs-on: ubuntu-latest
+  build-android:
+    runs-on: ubuntu-latest
 
-permissions:
-  contents: read
+    permissions:
+      contents: read
 
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  - name: Set up JDK
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: '17'
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-  - name: Install Android SDK
-    run: |
-      sudo apt-get update
-      sudo apt-get install -y android-sdk
-      echo "ANDROID_HOME=/usr/lib/android-sdk" >> "$GITHUB_ENV"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-  - name: Verify HIMILO project
-    run: |
-      ls -la
-      test -f project.godot
-      test -f export_presets.cfg
+      - name: Install Android packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018"
 
-  - name: Download Godot
-    run: |
-      wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-      unzip -q Godot_v4.3-stable_linux.x86_64.zip
-      chmod +x Godot_v4.3-stable_linux.x86_64
+      - name: Verify project
+        run: |
+          ls -la
+          test -f project.godot
+          test -f export_presets.cfg
 
-  - name: Install Godot export templates
-    run: |
-      wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-      mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-      unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
-      cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+      - name: Download Godot
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
 
-  - name: Import project
-    run: |
-      ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Install export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
 
-  - name: Build HIMILO APK
-    run: |
-      mkdir -p build
-      ./Godot_v4.3-stable_linux.x86_64 \
-        --headless \
-        --path . \
-        --export-debug "Android" build/HIMILO.apk
+      - name: Import project
+        run: |
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
 
-  - name: Verify APK
-    run: |
-      test -f build/HIMILO.apk
-      ls -lh build/HIMILO.apk
+      - name: Build Android APK
+        run: |
+          mkdir -p build
+          ./Godot_v4.3-stable_linux.x86_64 \
+            --headless \
+            --path . \
+            --export-debug "Android" build/HIMILO.apk
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: HIMILO-Android-APK
-      path: build/HIMILO.apk
+      - name: Verify APK
+        run: |
+          test -f build/HIMILO.apk
+          ls -lh build/HIMILO.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HIMILO-Android-APK
+          path: build/HIMILO.apk
+          if-no-files-found: error
