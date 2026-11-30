@@ -173,12 +173,11 @@ func _build_humanoid_mesh() -> void:
 	# Hips
 	var hips_mesh := MeshInstance3D.new()
 	var hips_box := BoxMesh.new()
-	hex_box = BoxMesh.new()
-	hex_box.size = Vector3(0.28, 0.15, 0.16)
-	hex_mesh.mesh = hex_box
-	hex_mesh.material_override = denim_mat
-	hex_mesh.position = Vector3(0, 0.92, 0)
-	add_child(hex_mesh)
+	hips_box.size = Vector3(0.28, 0.15, 0.16)
+	hips_mesh.mesh = hips_box
+	hips_mesh.material_override = denim_mat
+	hips_mesh.position = Vector3(0, 0.92, 0)
+	add_child(hips_mesh)
 
 	# Left leg (upper + lower)
 	for side in [-1, 1]:
