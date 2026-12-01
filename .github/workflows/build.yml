@@ -1,159 +1,167 @@
 name: Build HIMILO Android APK
 
 on:
-  push:
-    branches:
-      - main
-      - master
-  pull_request:
-    branches:
-      - main
-      - master
-  workflow_dispatch:
+push:
+branches:
+- main
+- master
+pull_request:
+branches:
+- main
+- master
+workflow_dispatch:
 
 permissions:
-  contents: read
+contents: read
 
 jobs:
-  build-android:
-    name: Build HIMILO APK
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+build-android:
+name: Build HIMILO APK
+runs-on: ubuntu-latest
+timeout-minutes: 45
 
-    env:
-      GODOT_VERSION: "4.3"
+defaults:
+  run:
+    shell: bash
+    working-directory: HIMILO
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+env:
+  GODOT_VERSION: "4.3"
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools
-          accept-android-sdk-licenses: "true"
-          log-accepted-android-sdk-licenses: "false"
+  - name: Set up Java 17
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: "17"
 
-      - name: Install required Android packages
-        run: |
-          sdkmanager --sdk_root="$ANDROID_HOME" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "cmake;3.10.2.4988404" \
-            "ndk;23.2.8568313"
+  - name: Set up Android SDK
+    uses: android-actions/setup-android@v4
+    with:
+      packages: platform-tools
+      accept-android-sdk-licenses: "true"
+      log-accepted-android-sdk-licenses: "false"
 
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
+  - name: Install Android SDK packages
+    run: |
+      sdkmanager --sdk_root="$ANDROID_HOME" \
+        "platforms;android-34" \
+        "build-tools;34.0.0" \
+        "cmake;3.10.2.4988404" \
+        "ndk;23.2.8568313"
 
-          test -d "$ANDROID_HOME/platforms/android-34"
-          test -d "$ANDROID_HOME/build-tools/34.0.0"
-          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+      echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+      echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
+      echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
 
-      - name: Verify project files
-        run: |
-          test -f project.godot
-          test -f export_presets.cfg
-          grep -q 'name="Android"' export_presets.cfg
-          echo "Project files verified."
+      test -d "$ANDROID_HOME/platforms/android-34"
+      test -d "$ANDROID_HOME/build-tools/34.0.0"
+      test -d "$ANDROID_HOME/ndk/23.2.8568313"
 
-      - name: Download Godot 4.3
-        run: |
-          curl -fL \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
-            -o godot.zip
+  - name: Verify HIMILO project
+    run: |
+      test -f project.godot
+      test -f export_presets.cfg
+      test -f icon.svg
+      grep -q 'name="Android"' export_presets.cfg
+      echo "HIMILO project files verified."
 
-          unzip -q godot.zip
-          chmod +x "Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          godot --version
+  - name: Download Godot 4.3
+    run: |
+      curl -fL \
+        "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
+        -o godot.zip
 
-      - name: Install Godot export templates
-        run: |
-          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+      unzip -q godot.zip
+      chmod +x "Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+      sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
 
-          mkdir -p "$TEMPLATE_DIR"
+      godot --version
 
-          curl -fL \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
-            -o export_templates.tpz
+  - name: Install Godot export templates
+    run: |
+      TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
 
-          mkdir -p template_extract
-          unzip -q export_templates.tpz -d template_extract
+      mkdir -p "$TEMPLATE_DIR"
 
-          if [ -d template_extract/templates ]; then
-            cp -a template_extract/templates/. "$TEMPLATE_DIR/"
-          else
-            cp -a template_extract/. "$TEMPLATE_DIR/"
-          fi
+      curl -fL \
+        "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+        -o export_templates.tpz
 
-          test -f "$TEMPLATE_DIR/android_debug.apk"
+      mkdir -p template_extract
+      unzip -q export_templates.tpz -d template_extract
 
-      - name: Create Android debug keystore
-        run: |
-          mkdir -p "$HOME/.android"
+      if [ -d template_extract/templates ]; then
+        cp -a template_extract/templates/. "$TEMPLATE_DIR/"
+      else
+        cp -a template_extract/. "$TEMPLATE_DIR/"
+      fi
 
-          keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+      test -f "$TEMPLATE_DIR/android_debug.apk"
+      test -f "$TEMPLATE_DIR/android_source.zip"
 
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+  - name: Create Android debug keystore
+    run: |
+      mkdir -p "$HOME/.android"
 
-      - name: Import Godot project
-        timeout-minutes: 10
-        run: |
-          timeout 9m godot \
-            --headless \
-            --editor \
-            --path . \
-            --import \
-            --quit
+      keytool -genkeypair -v \
+        -keystore "$HOME/.android/debug.keystore" \
+        -storepass android \
+        -alias androiddebugkey \
+        -keypass android \
+        -keyalg RSA \
+        -keysize 2048 \
+        -validity 10000 \
+        -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Install Android Build Template
-        timeout-minutes: 10
-        run: |
-          timeout 9m godot \
-            --headless \
-            --editor \
-            --path . \
-            --install-android-build-template \
-            --quit
+      echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+      echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+      echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
-      - name: Build HIMILO APK
-        timeout-minutes: 15
-        run: |
-          mkdir -p build
+  - name: Import HIMILO project
+    timeout-minutes: 10
+    run: |
+      timeout 9m godot \
+        --headless \
+        --editor \
+        --path . \
+        --import \
+        --quit
 
-          timeout 14m godot \
-            --headless \
-            --path . \
-            --export-debug "Android" build/HIMILO.apk
+  - name: Install Android Build Template
+    timeout-minutes: 10
+    run: |
+      timeout 9m godot \
+        --headless \
+        --editor \
+        --path . \
+        --install-android-build-template \
+        --quit
 
-      - name: Verify APK
-        run: |
-          test -s build/HIMILO.apk
-          file build/HIMILO.apk
-          unzip -t build/HIMILO.apk
-          echo "HIMILO APK verification completed."
+  - name: Build HIMILO APK
+    timeout-minutes: 15
+    run: |
+      mkdir -p build
 
-      - name: Upload HIMILO APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: HIMILO-Android-APK
-          path: build/HIMILO.apk
-          if-no-files-found: error
-          retention-days: 14
+      timeout 14m godot \
+        --headless \
+        --path . \
+        --export-debug "Android" build/HIMILO.apk
+
+  - name: Verify APK
+    run: |
+      test -s build/HIMILO.apk
+      file build/HIMILO.apk
+      unzip -t build/HIMILO.apk
+      echo "HIMILO APK verification completed."
+
+  - name: Upload HIMILO APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: HIMILO-Android-APK
+      path: HIMILO/build/HIMILO.apk
+      if-no-files-found: error
+      retention-days: 14
