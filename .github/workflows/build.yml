@@ -105,6 +105,7 @@ jobs:
           test -f "$TEMPLATE_DIR/android_debug.apk"
           test -f "$TEMPLATE_DIR/android_release.apk"
           test -f "$TEMPLATE_DIR/android_source.zip"
+          echo "Godot export templates installed."
 
       - name: Create Android debug keystore
         run: |
@@ -134,7 +135,7 @@ jobs:
             --import \
             --quit
 
-      - name: Install Android Build Template
+      - name: Install Android build template
         timeout-minutes: 10
         run: |
           timeout 9m godot \
@@ -143,6 +144,14 @@ jobs:
             --path . \
             --install-android-build-template \
             --quit
+
+      - name: Install Android build template manually
+        timeout-minutes: 5
+        run: |
+          mkdir -p android/build
+          unzip -q "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip" -d android/build
+          test -f android/build/build.gradle.kts || test -f android/build/build.gradle
+          echo "Android build template installed."
 
       - name: Build HIMILO APK
         timeout-minutes: 15
